@@ -1,0 +1,59 @@
+VENDOR EVALUATION AND PROCUREMENT MANAGEMENT SYSTEM
+===================================================
+
+EPPADI START PANRATHU (Windows)
+
+1. ZIP file mela right-click pannunga > "Extract All".
+   (ZIP kulla irundhe run panna velai seiyathu.)
+
+2. Python illana install pannunga:
+   https://www.python.org/downloads/
+   Install pannum pothu "Add python.exe to PATH" tick pannunga.
+
+3. Extract panna folder-la "START_WINDOWS" file-a double-click pannunga.
+   Mudhal thadava internet venum, 3-10 nimisham aagalam.
+   Windows "protected your PC" kaaminaa: More info > Run anyway.
+
+4. Browser thaana open aagum. Aagala na: http://127.0.0.1:5000
+   Black window-a close pannaatheenga. Close panna application ninnudum.
+
+LOGIN
+
+   Role                  Username     Password
+   Administrator         admin        Admin@123
+   Manager               manager      Manager@123
+   Procurement officer   officer      Officer@123
+   Quality inspector     inspector    Inspect@123
+   Vendor portal         vendor       Vendor@123
+
+5 NIMISHA DEMO
+
+1. officer login > Quotation Management > "Open" status RFQ onna open pannunga.
+   Quotation comparison, ranking, trade-offs, what-if sliders kaaminga.
+2. Oru vendor-a select panni reason ezhuthunga. Purchase order draft uruvaagum.
+   "Submit order" pannunga.
+3. manager login > Approvals > approve pannunga.
+   (5 lakh-ku mela na admin-um approve pannanum.)
+4. officer login > order-a "Place order" pannunga. Delay prediction save aagum.
+5. "Record a delivery" pannunga. inspector login > inspection save pannunga.
+6. officer login > invoice enter pannunga. System adhaiye match pannum.
+7. Delay and Quality Prediction, Model Monitoring pages-a kaaminga.
+
+UNGA SONTHA DATA
+
+Settings > Download backup > "Delete all data" > Import Data page-la template
+download panni, fill panni, upload pannunga. Appuram Model Monitoring > Retrain.
+
+MUKKIYAM
+
+- Ippo irukkura ella data-vum computer uruvaakkina SAMPLE data. Unmaiyaana
+  company data nu sollaatheenga.
+- Real use-ku munnaadi User Management-la ella password-um maathunga.
+- Full explanation, viva questions: docs/PROJECT_GUIDE.md (Notepad-la open aagum)
+
+PROBLEM VANTHAA
+
+- "Python was not found": step 2 thirumba pannunga, PC restart pannunga.
+- Install fail: internet check panni START_WINDOWS-a thirumba double-click.
+- Port 5000 use-la irukku na: config.ini-la port = 5050 nu maathunga.
+- Mudhalla irundhu start panna: application close panni "instance" folder-a delete pannunga.

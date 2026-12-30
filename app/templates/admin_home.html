@@ -1,0 +1,394 @@
+{% extends 'base.html' %}{% block title %}Admin Dashboard{% endblock %}
+{% block css %}<link href="/static/css/erp-admin.css?v=5" rel="stylesheet">{% endblock %}
+{% block js %}<script src="/static/js/erp-admin.js?v=2"></script>{% endblock %}
+
+{% block frame %}
+{% set ROLE = {'admin': 'Administrator', 'manager': 'Manager', 'officer': 'Procurement officer', 'inspector': 'Quality inspector', 'vendor': 'Vendor'} %}
+{% set STEP_ICONS = {'Requisitions': 'clipboard-list', 'Quotations': 'file-pen-line', 'Order approval': 'shield-check', 'Ready to place': 'shopping-cart', 'On order': 'trending-up', 'Inspection': 'gauge', 'Payment': 'wallet'} %}
+
+<div class="erp-shell">
+  <!-- Dark Emerald Enterprise Sidebar: preserves ALL existing modules & sections -->
+  <nav class="erp-side side" id="side" aria-label="Main menu">
+    <a class="erp-brand" href="/dashboard/admin">
+      <svg class="logo" viewBox="0 0 40 40" aria-hidden="true">
+        <path d="M20 2 36 11v18L20 38 4 29V11z" fill="#1c8a63"/>
+        <path d="M20 2 36 11 20 20 4 11z" fill="#d9f5e8"/>
+        <path d="M4 11l16 9v18L4 29z" fill="#6fd0a8"/>
+        <path d="M20 9.5 26 13l-6 3.4L14 13z" fill="#1c8a63"/>
+        <path d="M8.5 18 15.5 22v7.6L8.5 25.6z" fill="#0b4a36"/>
+        <path d="M31.5 18 24.5 22v7.6l7-4z" fill="#0b4a36"/>
+      </svg>
+      <div><strong>VEP System</strong><small>Vendor Evaluation &amp; Procurement</small></div>
+    </a>
+
+    <div class="erp-menu menu">
+      {% call sec('overview', 'Overview') %}{{ nav(home or '/dashboard/admin', 'layout-dashboard', 'Dashboard') }}{% endcall %}
+      {% call sec('procurement', 'Procurement', pending) %}
+        {{ nav('/vendors', 'building-2', 'Vendor Management') }}
+        {{ nav('/requisitions', 'clipboard-list', 'Requisitions') }}
+        {{ nav('/rfqs', 'file-pen-line', 'Quotation Management') }}
+        {{ nav('/orders', 'shopping-cart', 'Purchase Orders') }}
+        {{ nav('/approvals', 'shield-check', 'Approvals', pending) }}
+        {{ nav('/invoices', 'receipt', 'Invoices') }}
+        {{ nav('/budgets', 'wallet', 'Budgets and Items') }}
+      {% endcall %}
+      {% call sec('intelligence', 'Intelligence') %}
+        {{ nav('/evaluation', 'star', 'Vendor Evaluation') }}
+        {{ nav('/trends', 'activity', 'Performance Trends') }}
+        {{ nav('/predict', 'gauge', 'Delay and Quality Prediction') }}
+        {{ nav('/recommendations', 'thumbs-up', 'Vendor Recommendations') }}
+        {{ nav('/compare', 'scale', 'Vendor Comparison') }}
+        {{ nav('/forecast', 'trending-up', 'Spend Forecast') }}
+        {{ nav('/flags', 'flag', 'Review Flags') }}
+        {{ nav('/ask', 'message-circle-question-mark', 'Ask a Question') }}
+      {% endcall %}
+      {% call sec('reports', 'Reports', open_alerts) %}
+        {{ nav('/analytics', 'chart-pie', 'Procurement Analytics') }}
+        {{ nav('/reports', 'file-text', 'Reports') }}
+        {{ nav('/history', 'history', 'Transaction History') }}
+        {{ nav('/alerts', 'bell', 'Performance Alerts', open_alerts) }}
+        {{ nav('/models', 'brain-circuit', 'Model Monitoring') }}
+      {% endcall %}
+      {% call sec('administration', 'Administration') %}
+        {{ nav('/import', 'file-input', 'Import Data') }}
+        {{ nav('/audit', 'scroll-text', 'Audit Log') }}
+        {{ nav('/users', 'users', 'User Management') }}
+        {{ nav('/settings', 'settings', 'Settings') }}
+      {% endcall %}
+    </div>
+
+    <script>try{(function(){var m=document.querySelector(".side .menu"),c=JSON.parse(localStorage.getItem("nav-closed")||"[]");m.querySelectorAll(".sec").forEach(function(s){if(c.indexOf(s.dataset.sec)>-1&&!s.querySelector(".on")){s.classList.add("shut");s.firstElementChild.setAttribute("aria-expanded","false")}});m.scrollTo({top:+sessionStorage.getItem("nav-top")||0,behavior:"instant"})})()}catch(e){}</script>
+
+    <!-- Admin profile anchored at bottom of sidebar -->
+    <div class="erp-side-foot">
+      <div class="dropdown dropup">
+        {% set w = (user.full_name or user.username).split() %}
+        <button class="erp-profile-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Your account: {{ user.full_name or user.username }}">
+          <span class="erp-avatar" aria-hidden="true">{{ (w[0][0] ~ (w[-1][0] if w|length > 1 else ''))|upper }}</span>
+          <span class="erp-prof-txt">
+            <strong>{{ user.full_name or user.username }}</strong>
+            <small>{{ ROLE.get(user.role, user.role) }}</small>
+          </span>
+          {{ ic.i('chevron-down') }}
+        </button>
+        <div class="dropdown-menu dropdown-menu-end pop user mb-2">
+          <header>
+            <div>
+              <strong>{{ user.full_name or user.username }}</strong>
+              <small>{{ user.email or user.username }}</small>
+              <span class="tag good mt-1">{{ ROLE.get(user.role, user.role) }}</span>
+            </div>
+          </header>
+          <div class="in">
+            <a href="/password">{{ ic.i('key-round') }}Change password</a>
+            <a href="/settings">{{ ic.i('settings') }}Settings</a>
+          </div>
+          <form method="post" action="/logout">{{ m.csrf() }}<button>{{ ic.i('log-out') }}Sign out</button></form>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Workspace -->
+  <div class="erp-main">
+    {% for cat, msg in get_flashed_messages(with_categories=true) %}
+    <div class="alert alert-{{ cat }} mb-3" role="status">{{ msg }}</div>
+    {% endfor %}
+
+    <!-- Unified Top Header Bar -->
+    <header class="erp-top">
+      <div class="erp-title-block">
+        <div class="erp-title-row">
+          <button class="erp-burger burger" type="button" aria-label="Show or hide the menu" aria-controls="side">{{ ic.i('panel-left') }}</button>
+          <h1>Admin Dashboard</h1>
+        </div>
+        <p>{{ day }}</p>
+      </div>
+
+      <form class="find" action="{{ '/search' if notices is defined else '/ask' }}" role="search">
+        {{ ic.i('search') }}
+        <input class="form-control" id="find" name="q" role="combobox" aria-expanded="false" aria-controls="found" aria-autocomplete="list" aria-label="Search vendors, orders and invoices" placeholder="Search vendors, POs, invoices..." autocomplete="off">
+        <kbd>Ctrl K</kbd>
+        <div id="found" role="listbox" aria-label="Search results" hidden></div>
+        <template id="find-icons">{% for k, v in {'arrow-right': 'arrow-right', 'magnifying-glass': 'search', 'building': 'building-2', 'truck': 'shopping-cart', 'clipboard-list': 'clipboard-list', 'file-signature': 'file-pen-line', 'file-invoice': 'receipt'}.items() %}<i data-k="{{ k }}">{{ ic.i(v) }}</i>{% endfor %}</template>
+      </form>
+
+      <div class="erp-utils">
+        {% if s.sample_data == '1' %}
+        <span class="erp-sample" title="Every vendor, order and result shown here is computer-generated.">{{ ic.i('flask-conical') }}Sample data</span>
+        {% endif %}
+
+        <div class="dropdown">
+          <button class="erp-ibtn" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notifications, {{ open_alerts }} open">
+            {{ ic.i('bell') }}
+            {% if open_alerts %}<b>{{ open_alerts if open_alerts < 100 else '99+' }}</b>{% endif %}
+          </button>
+          <div class="dropdown-menu dropdown-menu-end pop bell">
+            <header><strong>Notifications</strong><span class="muted small">{{ open_alerts }} open</span></header>
+            <div class="rows">
+              {% for a in notices %}
+              <a class="row-link" href="{{ a.link }}">
+                <span class="dot {{ 'high' if a.severity == 'High' }}">{{ ic.i('triangle-alert' if a.severity == 'High' else 'circle-alert') }}</span>
+                <span>{{ a.title }}<small>{{ a.severity }} · {{ a.alert_type }} · {{ a.created_at|d }}</small></span>
+              </a>
+              {% else %}
+              <p class="empty m-0">{{ 'Open the list to see them.' if open_alerts else 'No open alerts.' }}</p>
+              {% endfor %}
+            </div>
+            <a class="all" href="/alerts">See all alerts</a>
+          </div>
+        </div>
+
+        <a class="erp-ibtn" href="/ask" aria-label="Help / Ask a question" title="Ask a question">{{ ic.i('circle-question-mark') }}</a>
+        <button class="erp-ibtn" type="button" data-theme-toggle aria-label="Switch light or dark" title="Switch theme">{{ ic.i('sun', 'sun') }}{{ ic.i('moon', 'moon') }}</button>
+        <a class="erp-ibtn" href="/settings" aria-label="Settings" title="Settings">{{ ic.i('settings') }}</a>
+
+        <a class="erp-act-btn" href="/reports">{{ ic.i('file-text') }}<span>Reports</span></a>
+        <a class="erp-act-btn" href="/vendors/new">{{ ic.i('users') }}<span>Add vendor</span></a>
+        <a class="erp-act-btn primary" href="/requisitions"><span>+ New requisition</span></a>
+      </div>
+    </header>
+
+    <!-- Row 1: Main Analytics (Dark Emerald Spend Card + Semicircular On-Time Delivery Gauge) -->
+    <section class="erp-row-top" aria-label="Primary analytics">
+      <div class="erp-spend-card">
+        <div class="erp-spend-head">
+          <div>
+            <span class="erp-spend-lbl">Spend this year</span>
+            <div class="erp-spend-val-row">
+              <strong id="erp-spend-val">{{ erp.spend.year|short }}</strong>
+              {% if erp.spend.delta is not none %}
+                {% set sd = erp.spend.delta|round(0)|int %}
+                <span class="erp-spend-pill{{ ' down' if sd < 0 else '' }}" id="erp-spend-delta">{% if sd > 0 %}↑ {{ sd }}%{% elif sd < 0 %}↓ {{ sd|abs }}%{% else %}No change{% endif %}</span>
+              {% else %}
+                <span class="erp-spend-pill" id="erp-spend-delta" hidden></span>
+              {% endif %}
+              <span class="erp-spend-note" id="erp-spend-note">vs. last year</span>
+            </div>
+          </div>
+
+          <div class="erp-spend-controls">
+            <div class="erp-seg-dark" role="group" aria-label="Spend period">
+              <button type="button" data-erp-period="6" aria-pressed="false">6 months</button>
+              <button type="button" data-erp-period="12" aria-pressed="true">12 months</button>
+              <button type="button" data-erp-period="24" aria-pressed="false">24 months</button>
+            </div>
+            <div class="erp-spend-legend">
+              <span><i></i>This period</span>
+              <span id="erp-legend-prev"><i class="dash"></i>A year earlier</span>
+            </div>
+          </div>
+        </div>
+
+        <script type="application/json" id="erp-spend-data">{{ erp.spend|tojson }}</script>
+        <div class="erp-spend-chart" id="erp-spend-chart"></div>
+      </div>
+
+      <div class="erp-card">
+        <div class="erp-card-head">
+          <h2>On-time delivery</h2>
+          {% if erp.delivery.delta is not none %}
+            {% set dd = erp.delivery.delta|round(0)|int %}
+            <span class="erp-delta-pill {{ 'good' if dd > 0 else 'bad' if dd < 0 else '' }}">{% if dd > 0 %}↑ {{ dd }} pts{% elif dd < 0 %}↓ {{ dd|abs }} pts{% else %}No change{% endif %}</span>
+          {% endif %}
+        </div>
+
+        <div class="erp-gauge-wrap" id="erp-delivery-gauge" data-pct="{{ '' if erp.delivery.pct is none else erp.delivery.pct|round(1) }}"></div>
+
+        <div class="erp-gauge-foot">
+          <div class="erp-gauge-stat">
+            <span>Prior 90 days</span>
+            <strong>{% if erp.delivery.prior is none %}–{% else %}{{ erp.delivery.prior|num(0) }}%{% endif %}</strong>
+          </div>
+          <div class="erp-gauge-stat">
+            <span>Awaiting delivery</span>
+            <strong>{{ erp.delivery.awaiting|num(0) }}</strong>
+          </div>
+          <div class="erp-gauge-stat">
+            <span class="l">Overdue orders</span>
+            <strong class="{{ 'bad' if erp.delivery.overdue }}">{{ erp.delivery.overdue|num(0) }}</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Row 2: Full-width Procurement Pipeline with Organic Variable-Thickness Ribbon -->
+    <section class="erp-pipe-card" aria-label="Procurement pipeline">
+      <div class="erp-pipe-head">
+        <h2>Procurement pipeline</h2>
+        <span>Band thickness shows open items at each stage</span>
+      </div>
+
+      <div class="erp-pipe-stages">
+        {% for name, what, x, url, warn in flow %}
+        <a href="{{ url }}">
+          <span class="erp-stage-top">{{ ic.i(STEP_ICONS.get(name, 'circle-alert')) }}<span class="erp-stage-wrap"><span class="s">{{ name }}</span><strong>{{ x.n|num(0) }}</strong><span class="w">{{ what }}</span></span></span>
+        </a>
+        {% endfor %}
+      </div>
+
+      <div class="erp-pipe-band" id="erp-pipeline-band" data-counts='{{ flow|map(attribute=2)|map(attribute="n")|list|tojson }}'></div>
+
+      <div class="erp-pipe-meta">
+        {% for name, what, x, url, warn in flow %}
+        <a href="{{ url }}">
+          {% if x.v %}{{ x.v|short }}{% endif %}
+          {% if x.v and warn %} &nbsp;{% endif %}
+          {% if warn %}<b class="{{ 'amber' if 'closing' in warn else 'red' }}">{{ warn }}</b>{% endif %}
+        </a>
+        {% endfor %}
+      </div>
+    </section>
+
+    <!-- Row 3: Unified Dark Emerald 4-Column Analytics Panel -->
+    <section class="erp-dark-strip" aria-label="Operational summary">
+      <!-- 1. Purchase Orders -->
+      <div class="erp-ds-col">
+        <div class="erp-ds-title"><span class="l">Purchase orders</span></div>
+        <div class="erp-ds-po-top">
+          <strong>{{ erp.po.total|num(0) }}</strong>
+          {% if erp.po.delta is not none %}
+            {% set pd = erp.po.delta|round(0)|int %}
+            <span class="erp-ds-pill{{ ' down' if pd < 0 else '' }}">{% if pd > 0 %}↑ {{ pd }}%{% elif pd < 0 %}↓ {{ pd|abs }}%{% else %}0%{% endif %}</span>
+          {% endif %}
+        </div>
+        <div class="erp-ds-sub">vs. prior 30 days</div>
+        <div class="erp-po-bars erp-po-dark" id="erp-po-bars" data-labels='{{ erp.po.labels|tojson }}' data-counts='{{ erp.po.counts|tojson }}'></div>
+      </div>
+
+      <!-- 2. Pending Approvals -->
+      <div class="erp-ds-col">
+        <div class="erp-ds-title"><span class="l">Pending approvals</span><strong class="visually-hidden">{{ erp.approvals.count|num(0) }}</strong></div>
+        <div class="erp-ds-big">{{ erp.approvals.value|short }}</div>
+        <div class="erp-ds-sub">waiting for a decision</div>
+
+        <ul class="erp-ds-appr">
+          <li>
+            <span>{% if erp.approvals.req_count %}{{ erp.approvals.req_count }} {{ 'requisition' if erp.approvals.req_count == 1 else 'requisitions' }}{% else %}Requisitions{% endif %}</span>
+            <strong>{{ erp.approvals.req_value|short }}</strong>
+          </li>
+          <li>
+            <span>{% if erp.approvals.po_count %}{{ erp.approvals.po_count }} {{ 'order' if erp.approvals.po_count == 1 else 'orders' }}{% else %}Orders{% endif %}</span>
+            <strong>{{ erp.approvals.po_value|short }}</strong>
+          </li>
+        </ul>
+
+        <a class="erp-ds-btn" href="/approvals">Review approvals</a>
+      </div>
+
+      <!-- 3. Vendor Score (Concentric Multi-Ring Radial Gauge) -->
+      <div class="erp-ds-col">
+        <div class="erp-ds-title">Vendor score<span class="visually-hidden"> — {{ erp.vendors.total }} vendors, {{ erp.vendors.active }} active</span></div>
+        <div class="erp-ring-wrap" id="erp-vendor-rings"
+             data-score="{{ '' if erp.vendors.avg5 is none else erp.vendors.avg5|num(1) }}"
+             data-low="{{ erp.vendors.low_arc }}"
+             data-med="{{ erp.vendors.med_arc }}"
+             data-high="{{ erp.vendors.high_arc }}"></div>
+        <div class="erp-ds-risk-key">
+          <a href="/evaluation?risk=Low"><i class="low"></i>Low {{ erp.vendors.low }}</a>
+          <a href="/evaluation?risk=Medium"><i class="med"></i>Med {{ erp.vendors.medium }}</a>
+          <a href="/evaluation?risk=High"><i class="high"></i>High {{ erp.vendors.high }}</a>
+        </div>
+      </div>
+
+      <!-- 4. Needs Attention -->
+      <div class="erp-ds-col">
+        <div class="erp-ds-title">Needs attention</div>
+        <ul class="erp-ds-att">
+          {% for a in erp.attention %}
+          <li>
+            <a href="{{ a.url }}">
+              <span class="erp-ds-cnt {{ a.tone }}">{{ a.count }}</span>
+              <span class="erp-ds-txt">
+                <strong>{{ a.label }}</strong>
+                <small>{{ a.sub }}</small>
+              </span>
+            </a>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </section>
+
+    <!-- Row 4: Overdue Orders Timeline + Important Alerts -->
+    <section class="erp-row-bottom" aria-label="Overdue orders and alerts">
+      <!-- Left: Overdue orders timeline -->
+      <div class="erp-card erp-tl-card">
+        <div class="erp-tl-head">
+          <div>
+            <h2>Overdue orders</h2>
+            <p>{% if erp.overdue_timeline.total %}From the promised date to today. Showing {{ erp.overdue_timeline.shown }} of {{ erp.overdue_timeline.total }}.{% else %}No purchase orders are past their promised date.{% endif %}</p>
+          </div>
+          <a class="erp-tl-btn" href="/orders?status=Overdue">View all orders</a>
+        </div>
+
+        {% if erp.overdue_timeline.rows %}
+        <div class="erp-tl-scroll">
+          <div class="erp-tl-grid">
+            <div class="erp-tl-row erp-tl-hdr">
+              <div class="erp-tl-item-col"></div>
+              <div class="erp-tl-axis" style="--cols:{{ erp.overdue_timeline.days|length }}">
+                {% for d in erp.overdue_timeline.days %}
+                <span class="{{ 'today' if d.is_today }}">{{ d.label }}</span>
+                {% endfor %}
+              </div>
+              <div class="erp-tl-st-col">Status</div>
+            </div>
+
+            {% for r in erp.overdue_timeline.rows %}
+            <div class="erp-tl-row">
+              <div class="erp-tl-item-col">
+                <a href="/orders/{{ r.id }}">{{ r.item }}</a>
+                <small>{{ r.code }} &nbsp;{{ r.vendor }}</small>
+              </div>
+              <div class="erp-tl-track" style="--cols:{{ erp.overdue_timeline.days|length }}">
+                {% if not r.inside_label %}
+                <span class="erp-tl-out" style="right:calc({{ (100 - r.left_pct)|round(2) }}% + 8px)">{{ r.late_text }}</span>
+                {% endif %}
+                <a class="erp-tl-bar" href="/orders/{{ r.id }}" style="left:{{ r.left_pct }}%;width:{{ r.width_pct }}%" title="{{ r.code }}: {{ r.late_text }} (promised {{ r.promised_date|d }})">
+                  {% if r.inside_label %}<span>{{ r.late_text }}</span>{% endif %}
+                  <i class="erp-tl-dot" aria-hidden="true"></i>
+                </a>
+              </div>
+              <div class="erp-tl-st-col">
+                <span class="erp-st-chip {{ 'warn' if r.status == 'Partially Received' else 'ok' }}"><i aria-hidden="true"></i>{{ r.status }}</span>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% else %}
+        <div class="empty py-4">All open orders are on schedule.</div>
+        {% endif %}
+      </div>
+
+      <!-- Right: Important alerts -->
+      <div class="erp-card erp-al-card">
+        <div class="erp-card-head">
+          <h2>Important alerts</h2>
+          <span class="erp-al-badge">{{ erp.alerts|length }}</span>
+        </div>
+
+        <ul class="erp-al-list">
+          {% for a in erp.alerts %}
+          <li>
+            <a href="{{ a.link }}" class="{{ 'high' if a.severity == 'High' else 'med' }}">
+              <span class="erp-al-bar" aria-hidden="true"></span>
+              <span class="erp-al-body">
+                <strong>{{ a.title }}</strong>
+                <small>{{ a.sub }}</small>
+              </span>
+              <em class="erp-al-sev {{ 'high' if a.severity == 'High' else 'med' }}">{{ a.severity }}</em>
+            </a>
+          </li>
+          {% else %}
+          <li class="muted small py-3">No open alerts right now.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </section>
+
+    <div class="erp-foot-note">Live figures from procurement database · {{ s.company_name }}</div>
+  </div>
+</div>
+{% endblock %}

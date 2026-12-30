@@ -1,0 +1,497 @@
+/* VEP System sign-in page styling. Loaded only by login.html. */
+:root{
+  --tblr-primary:#0b5d48;
+  --tblr-primary-rgb:11,93,72;
+  --tblr-primary-fg:#fff;
+  --tblr-primary-darken:#084635;
+  --vep-ink:#0f2e26;
+  --vep-muted:#4a5d57;
+  --vep-green:#0c523f;
+  --vep-green-hover:#083d2e;
+  --vep-accent:#3c9c74;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+
+html,body{
+  margin:0;
+  padding:0;
+  width:100%;
+  min-height:100vh;
+}
+
+.vep-login-body{
+  position:relative;
+  background:linear-gradient(180deg,#095d46 0%,#075845 15%,#044d3a 30%,#043e2f 50%,#053e2f 70%,#064031 85%,#05392c 100%);
+  font-family:"Segoe UI",system-ui,-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;
+  color:var(--vep-ink);
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+
+/* Background photo layer: pure sunlit office scene, full desk & laptop uncropped */
+.vep-login-body::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+  background-image:url("/static/img/login-bg.jpg?v=2");
+  background-size:cover;
+  background-position:center bottom;
+  background-repeat:no-repeat;
+}
+
+/* On wide/short desktop viewports (wider than 16:9), lock photo height to 100vh so
+   the laptop, keyboard, mug, notebook & pen are NEVER cut off at the bottom.
+   The crisp vector SVG wave covers the right side cleanly. */
+@media (min-width:901px) and (min-aspect-ratio:16/9){
+  .vep-login-body::before{
+    right:auto;
+    width:calc(100vh * 16 / 9);
+    height:100vh;
+    background-size:100% 100%;
+    background-position:left top;
+    -webkit-mask-image:linear-gradient(to right,#000 0%,#000 94%,transparent 100%);
+    mask-image:linear-gradient(to right,#000 0%,#000 94%,transparent 100%);
+  }
+}
+
+/* Remove unused SVG wave selector */
+.vep-login-shell{
+  display:block;
+}
+
+.vep-login-shell{
+  position:relative;
+  z-index:1;
+  width:100%;
+  min-height:100vh;
+  margin:0 auto;
+  padding:clamp(1rem,3vh,2.75rem) clamp(1.25rem,2.5vw,2.75rem) clamp(1rem,3vh,2.75rem) clamp(2rem,10.5vw,10rem);
+  display:grid;
+  grid-template-columns:minmax(0,1.25fr) minmax(320px,440px);
+  gap:clamp(1.5rem,4vw,4rem);
+  align-items:center;
+}
+
+/* On wide/short screens, anchor the hero relative to the 16:9 photo width (100vh * 16/9) */
+@media (min-width:901px) and (min-aspect-ratio:16/9){
+  .vep-login-shell{
+    padding-left:calc(100vh * 0.195);
+    padding-right:clamp(1.25rem,2.5vw,2.75rem);
+  }
+}
+
+/* ---- Left hero area (positioned cleanly in the upper-left wall above the laptop) ---- */
+.vep-hero{
+  align-self:start;
+  padding-top:clamp(.15rem,2vh,1.8rem);
+  max-width:min(600px,100%);
+  min-width:0;
+}
+
+.vep-brand{
+  display:flex;
+  align-items:center;
+  gap:clamp(.55rem,1.2vh,.9rem);
+}
+
+.vep-cube{
+  display:inline-flex;
+  width:clamp(38px,6.4vh,50px);
+  height:clamp(38px,6.4vh,50px);
+  flex:0 0 auto;
+}
+.vep-cube svg{width:100%;height:100%;display:block}
+.vep-cube-lg{
+  width:clamp(38px,6.4vh,50px);
+  height:clamp(38px,6.4vh,50px);
+}
+
+.vep-brand-title{
+  font-size:clamp(1.25rem,min(1.85vw,3.3vh),1.68rem);
+  font-weight:700;
+  line-height:1.12;
+  letter-spacing:-.02em;
+  color:var(--vep-ink);
+}
+.vep-brand-sub{
+  font-size:clamp(.78rem,min(.95vw,1.75vh),.92rem);
+  font-weight:400;
+  color:#40554f;
+  margin-top:.12rem;
+}
+
+.vep-accent-bar{
+  display:block;
+  width:36px;
+  height:3px;
+  border-radius:999px;
+  background:var(--vep-accent);
+  margin:clamp(.5rem,1.55vh,1.1rem) 0 clamp(.45rem,1.25vh,.9rem);
+}
+
+.vep-hero-title{
+  margin:0;
+  font-size:clamp(1.7rem,min(3vw,5.25vh),2.95rem);
+  font-weight:700;
+  line-height:1.08;
+  letter-spacing:-.028em;
+  color:var(--vep-ink);
+}
+
+.vep-hero-copy{
+  margin:clamp(.45rem,1.25vh,.88rem) 0 0;
+  max-width:58ch;
+  font-size:clamp(.85rem,min(1.08vw,2.05vh),1.05rem);
+  line-height:1.45;
+  font-weight:400;
+  color:#324741;
+}
+
+.vep-features{
+  margin-top:clamp(.75rem,2.1vh,1.45rem);
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:clamp(.6rem,1.15vw,1.05rem);
+  max-width:min(490px,100%);
+}
+
+.vep-feature-tile{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:flex-start;
+  text-align:left;
+  gap:clamp(.3rem,.75vh,.5rem);
+  padding:0;
+  background:transparent;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+  color:#123028;
+  min-width:0;
+}
+
+.vep-feature-tile svg{
+  width:clamp(24px,4.1vh,32px);
+  height:clamp(24px,4.1vh,32px);
+  color:#0c5c41;
+  flex-shrink:0;
+}
+
+.vep-feature-tile span{
+  font-size:clamp(.72rem,min(.86vw,1.58vh),.86rem);
+  font-weight:600;
+  line-height:1.25;
+  color:#143028;
+  text-shadow:0 1px 8px rgba(255,255,255,.8);
+  overflow-wrap:break-word;
+}
+
+/* ---- Right panel: user's exact uploaded wave/card image on desktop ---- */
+.vep-card-wrap{
+  position:fixed;
+  top:0;
+  right:0;
+  height:100vh;
+  width:calc(100vh * 431 / 576);
+  z-index:2;
+  display:block;
+}
+
+.vep-right-panel{
+  position:relative;
+  width:100%;
+  height:100%;
+}
+
+.vep-right-wave-img{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:fill;
+  display:block;
+  pointer-events:none;
+  user-select:none;
+  -webkit-mask-image:linear-gradient(to right,transparent 0%,#000 10%,#000 100%);
+  mask-image:linear-gradient(to right,transparent 0%,#000 10%,#000 100%);
+}
+
+/* On wide/short viewports, hide the left strip of the right panel so the desk/chair
+   from login-bg.jpg never duplicates beside the card. */
+@media (min-width:901px) and (min-aspect-ratio:16/9){
+  .vep-right-wave-img{
+    -webkit-mask-image:linear-gradient(to right,transparent 0%,transparent 13%,#000 22%,#000 100%);
+    mask-image:linear-gradient(to right,transparent 0%,transparent 13%,#000 22%,#000 100%);
+  }
+}
+
+.vep-card{
+  position:absolute;
+  left:13.8%;
+  top:9.0%;
+  width:80.7%;
+  height:74.2%;
+  background:#f4f7f8;
+  border-radius:clamp(16px,3.6vh,24px);
+  padding:clamp(1rem,3vh,2.2rem) clamp(1.1rem,2.2vw,2rem) clamp(1rem,3vh,2.2rem);
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  box-shadow:none;
+  border:0;
+  overflow:hidden;
+}
+
+.vep-card-brand{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  text-align:center;
+  margin-bottom:clamp(.65rem,2vh,1.4rem);
+}
+
+  .vep-card-brand-title{
+  margin-top:clamp(.28rem,.8vh,.55rem);
+  font-size:clamp(1.2rem,2.6vh,1.55rem);
+  font-weight:700;
+  line-height:1.12;
+  letter-spacing:-.02em;
+  color:var(--vep-ink);
+}
+
+.vep-card-brand-sub{
+  margin-top:.12rem;
+  font-size:clamp(.72rem,1.4vh,.82rem);
+  font-weight:500;
+  color:var(--vep-muted);
+}
+
+.vep-card-title{
+  margin:0;
+  text-align:center;
+  font-size:clamp(1.35rem,3.1vh,1.8rem);
+  font-weight:700;
+  letter-spacing:-.02em;
+  color:var(--vep-ink);
+}
+
+.vep-card-sub{
+  margin:clamp(.15rem,.45vh,.3rem) 0 clamp(.85rem,2.4vh,1.6rem);
+  text-align:center;
+  font-size:clamp(.8rem,1.55vh,.9rem);
+  color:var(--vep-muted);
+}
+
+.vep-alert{
+  border-radius:10px;
+  font-size:.84rem;
+  margin-bottom:.75rem;
+  padding:.55rem .8rem;
+}
+
+.vep-field{margin-bottom:clamp(.65rem,1.8vh,1.05rem)}
+
+.vep-label{
+  display:block;
+  margin-bottom:clamp(.24rem,.55vh,.38rem);
+  font-size:clamp(.78rem,1.45vh,.86rem);
+  font-weight:700;
+  color:#153129;
+}
+
+.vep-input-wrap{
+  position:relative;
+  display:flex;
+  align-items:center;
+}
+
+.vep-input-icon{
+  position:absolute;
+  left:.85rem;
+  width:17px;
+  height:17px;
+  color:#6c7b76;
+  pointer-events:none;
+  display:inline-flex;
+}
+.vep-input-icon svg{width:100%;height:100%;display:block}
+
+.vep-input{
+  min-height:clamp(2.5rem,6.2vh,3rem);
+  height:clamp(2.5rem,6.2vh,3rem);
+  padding:.45rem .9rem .45rem 2.55rem;
+  border-radius:10px;
+  border:1px solid #d5deda;
+  background:#f8faf9;
+  font-size:.9rem;
+  color:#132a24;
+  transition:border-color .15s ease,box-shadow .15s ease,background-color .15s ease;
+}
+.vep-input-pw{padding-right:2.65rem}
+.vep-input::placeholder{color:#81918c}
+.vep-input:focus{
+  background:#fff;
+  border-color:var(--vep-green);
+  box-shadow:0 0 0 3px rgba(12,82,63,.14);
+}
+
+.vep-pw-toggle{
+  position:absolute;
+  right:.35rem;
+  width:2.1rem;
+  height:2.1rem;
+  border:0;
+  background:transparent;
+  border-radius:8px;
+  color:#586964;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  padding:0;
+}
+.vep-pw-toggle:hover{color:var(--vep-green);background:rgba(12,82,63,.06)}
+.vep-pw-toggle:focus-visible{outline:2px solid var(--vep-green);outline-offset:1px}
+
+.vep-remember{
+  margin:clamp(.15rem,.55vh,.35rem) 0 clamp(.75rem,2.1vh,1.3rem);
+  display:flex;
+  align-items:center;
+  gap:.45rem;
+  padding-left:0;
+  min-height:auto;
+}
+.vep-remember .form-check-input{
+  float:none;
+  margin:0;
+  width:1.08rem;
+  height:1.08rem;
+  border-radius:4px;
+  border:1.5px solid #95a59f;
+  cursor:pointer;
+}
+.vep-remember .form-check-input:checked{
+  background-color:var(--vep-green);
+  border-color:var(--vep-green);
+}
+.vep-remember .form-check-label{
+  font-size:.86rem;
+  font-weight:500;
+  color:#1f332e;
+  cursor:pointer;
+}
+
+.vep-submit{
+  min-height:clamp(2.6rem,6.4vh,3.1rem);
+  border-radius:10px;
+  border:0;
+  background:var(--vep-green);
+  color:#fff;
+  font-size:.98rem;
+  font-weight:700;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:.5rem;
+  box-shadow:0 8px 18px rgba(9,62,47,.25);
+  transition:background-color .15s ease,transform .1s ease,box-shadow .15s ease;
+}
+.vep-submit svg{width:18px;height:18px;flex-shrink:0}
+.vep-submit:hover,.vep-submit:focus-visible{
+  background:var(--vep-green-hover);
+  color:#fff;
+  box-shadow:0 10px 22px rgba(9,62,47,.32);
+}
+.vep-submit:active{transform:translateY(1px)}
+.vep-submit:disabled{opacity:.72;cursor:wait}
+
+/* ---- Desktop lock: keep single screen cleanly without scroll/overflow ---- */
+@media (min-width:901px) and (min-height:520px){
+  .vep-login-body{
+    height:100vh;
+    overflow:hidden;
+  }
+  .vep-login-shell{
+    height:100vh;
+  }
+}
+
+/* ---- Compact laptop width ---- */
+@media (max-width:1120px) and (min-width:901px){
+  .vep-login-shell{
+    grid-template-columns:minmax(0,1.2fr) minmax(300px,360px);
+    padding:1rem 2rem 1rem clamp(2.5rem,7vw,5rem);
+    gap:1.5rem;
+  }
+  .vep-features{
+    gap:.4rem;
+    max-width:460px;
+  }
+}
+
+/* ---- Tablet / Mobile ---- */
+@media (max-width:900px){
+  .vep-login-body{
+    overflow-y:auto;
+    overflow-x:hidden;
+  }
+  .vep-login-body::before{
+    background-image:linear-gradient(160deg,rgba(255,255,255,.78) 0%,rgba(232,243,238,.66) 55%,rgba(7,62,48,.82) 100%),url("/static/img/login-bg.jpg?v=2");
+    background-position:center;
+    background-size:cover;
+  }
+  .vep-login-shell{
+    grid-template-columns:minmax(0,1fr);
+    padding:1.5rem 1.25rem;
+    gap:1.25rem;
+    align-content:center;
+    overflow-x:hidden;
+  }
+  .vep-hero{
+    width:100%;
+    max-width:440px;
+    margin:0 auto;
+    padding-top:0;
+    text-align:center;
+  }
+  .vep-brand{justify-content:center}
+  .vep-accent-bar{margin-left:auto;margin-right:auto}
+  .vep-hero-copy{margin-left:auto;margin-right:auto}
+  .vep-features{display:none}
+  .vep-card-wrap{
+    position:static;
+    height:auto;
+    width:100%;
+    display:flex;
+    justify-content:center;
+  }
+  .vep-right-panel{
+    position:static;
+    width:100%;
+    max-width:410px;
+    height:auto;
+  }
+  .vep-right-wave-img{display:none}
+  .vep-card{
+    position:static;
+    width:100%;
+    height:auto;
+    background:#fff;
+    border-radius:24px;
+    padding:1.75rem 1.5rem 1.95rem;
+    box-shadow:0 24px 62px rgba(3,28,20,.38),0 2px 10px rgba(3,28,20,.08);
+    overflow:visible;
+  }
+}
+
+@media (max-width:480px){
+  .vep-hero{display:none}
+  .vep-login-shell{padding:1rem}
+  .vep-card{border-radius:20px;padding:1.5rem 1.25rem 1.65rem}
+}

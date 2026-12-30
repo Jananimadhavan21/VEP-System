@@ -1,0 +1,309 @@
+{% extends 'base.html' %}{% block title %}Vendor portal{% endblock %}
+{% block css %}<link href="/static/css/portal.css?v=2" rel="stylesheet">{% endblock %}
+{% block js %}<script src="/static/js/portal.js?v=1"></script>{% endblock %}
+
+{% block body %}
+<div class="vp-head">
+  <h1>{{ c.vendor.name }}</h1>
+  <p>Your quotation requests, orders and performance.</p>
+</div>
+
+<!-- Row 1: Dark emerald Overall score + Pentagon Radar (left) | Action cards + KPI strip (right) -->
+<section class="vp-top-grid" aria-label="Performance and urgent actions">
+  <div class="vp-score-card">
+    <div class="vp-score-left">
+      <span class="vp-score-lbl">Overall score</span>
+      <div class="vp-score-num">{{ c.score|num(0) if c.score is not none else '–' }}</div>
+      <span class="vp-score-out">out of 100</span>
+      <div class="vp-score-bar" aria-hidden="true">
+        <i style="width:{{ [c.score or 0, 100]|min|round(1) }}%"></i>
+      </div>
+      {% if vx.strongest and vx.lowest %}
+      <p class="vp-score-note">
+        {{ vx.strongest.label }} is your strongest area.
+        <strong>{{ vx.lowest.label }}, at {{ vx.lowest.value }}, is your lowest.</strong>
+      </p>
+      {% endif %}
+    </div>
+
+    <div class="vp-radar-wrap" id="vp-radar" data-radar='{{ vx.radar|tojson }}'></div>
+  </div>
+
+  <div class="vp-right-stack">
+    <div class="vp-action-grid">
+      <!-- Action Card 1: Urgent RFQ -->
+      <div class="vp-card vp-act-card">
+        {% if vx.action_rfq %}
+          {% set af = vx.action_rfq %}
+          <div class="vp-act-head">
+            <span class="vp-act-pill {{ 'red' if af.is_urgent else 'ok' }}">{{ ic.i('history') }}{{ af.urgency }}</span>
+            <span class="vp-act-code">{{ af.code }}</span>
+          </div>
+          <h3>{{ af.item }}</h3>
+          <p class="vp-act-desc">{{ af.quantity|num(0) }} {{ af.unit }} requested. {{ 'You can update your quote.' if af.qid else 'You have not sent a quote.' }}</p>
+
+          {% if af.prev_quotes %}
+          <div class="vp-prev-lbl">Your earlier quotes for this item</div>
+          <div class="vp-prev-grid">
+            {% for pq in af.prev_quotes %}
+            <div>
+              <strong>{{ pq.unit_price|money }}</strong>
+              <small>{{ pq.when }}</small>
+            </div>
+            {% endfor %}
+          </div>
+          {% endif %}
+
+          <a class="vp-act-btn" href="/portal/rfqs/{{ af.id }}">{{ ic.i('file-pen-line') }}{{ 'Change quote' if af.qid else 'Send quote' }}</a>
+        {% else %}
+          <div class="vp-act-head">
+            <span class="vp-act-pill ok">{{ ic.i('shield-check') }}All caught up</span>
+          </div>
+          <h3>No open RFQs</h3>
+          <p class="vp-act-desc">You have no quotation requests waiting for your response right now.</p>
+          <a class="vp-act-btn" href="#portal-rfqs">View quotation history</a>
+        {% endif %}
+      </div>
+
+      <!-- Action Card 2: Unconfirmed Order -->
+      <div class="vp-card vp-act-card">
+        {% if vx.action_po %}
+          {% set ap = vx.action_po %}
+          <div class="vp-act-head">
+            <span class="vp-act-pill amber">{{ ic.i('circle-alert') }}Needs your confirmation</span>
+            <span class="vp-act-code">{{ ap.code }}</span>
+          </div>
+          <h3>{{ ap.item }}</h3>
+          <p class="vp-act-desc">{{ ap.quantity|num(0) }} {{ ap.unit }} for {{ ap.order_value|money }}, deliver by {{ ap.promised_date|d }}.</p>
+
+          <div class="vp-prev-lbl">Price per {{ ap.unit }}</div>
+          <div class="vp-prev-grid">
+            <div>
+              <strong>{{ ap.unit_price|money }}</strong>
+              <small>This order</small>
+            </div>
+            {% if ap.prev_po %}
+            <div>
+              <strong>{{ ap.prev_po.unit_price|money }}</strong>
+              <small>{{ ap.prev_po.when }}</small>
+            </div>
+            {% endif %}
+          </div>
+
+          <form method="post" action="/portal/orders/{{ ap.id }}/ack" class="mt-auto">
+            {{ m.csrf() }}
+            <button type="submit" class="vp-act-btn">{{ ic.i('shield-check') }}Confirm order</button>
+          </form>
+        {% else %}
+          <div class="vp-act-head">
+            <span class="vp-act-pill ok">{{ ic.i('shield-check') }}Confirmed</span>
+          </div>
+          <h3>All orders confirmed</h3>
+          <p class="vp-act-desc">Every active purchase order has already been acknowledged.</p>
+          <a class="vp-act-btn" href="#portal-orders">View orders</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- 4-Column Summary KPI Strip -->
+    <div class="vp-kpi-strip">
+      <div class="vp-kpi-item">
+        <span class="l">Order value</span>
+        <strong>{{ vx.order_val|short }}</strong>
+        <span class="s">{{ vx.order_count }} {{ 'order' if vx.order_count == 1 else 'orders' }}</span>
+      </div>
+      <div class="vp-kpi-item">
+        <span class="l">To deliver</span>
+        <strong>{{ vx.to_deliver_val|short }}</strong>
+        <span class="s">{{ vx.to_deliver_note }}</span>
+      </div>
+      <div class="vp-kpi-item">
+        <span class="l">Completed</span>
+        <strong>{{ vx.completed_count }}</strong>
+        <span class="s">{{ vx.completed_val|short }} delivered</span>
+      </div>
+      <div class="vp-kpi-item">
+        <span class="l">Quotes selected</span>
+        <strong>{{ vx.quotes_selected }}<small>of {{ vx.rfq_closed_count }}</small></strong>
+        {% if vx.closed_dots %}
+        <div class="vp-quote-dots" aria-hidden="true">
+          {% for d in vx.closed_dots[:14] %}<i class="{{ d }}"></i>{% endfor %}
+        </div>
+        {% endif %}
+        <span class="s">{{ vx.closed_since }}</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Row 2: Order value by delivery month | Order value by item | Your documents -->
+<section class="vp-mid-grid" aria-label="Order breakdown and compliance documents">
+  <div class="vp-card">
+    <div class="vp-card-head">
+      <div>
+        <h2>Order value by delivery month</h2>
+        <p>{{ vx.month_sub }}</p>
+      </div>
+    </div>
+    {% if vx.month_bars %}
+    <div class="vp-mbar-wrap" style="--mcols:{{ vx.month_bars|length }}">
+      {% for b in vx.month_bars %}
+      <div class="vp-mbar-col" title="{{ b.month_name }}: {{ b.val_short }} ({{ b.sub }})">
+        <span class="vp-mbar-val{{ ' none' if not b.val }}">{{ b.val_short }}</span>
+        <div class="vp-mbar{{ ' none' if not b.val else (' pending' if b.pending else '') }}" style="height:{{ [b.pct, 5]|max if b.val else 2 }}%"></div>
+        <span class="vp-mbar-lbl">{{ b.label }}</span>
+        <span class="vp-mbar-sub">{{ b.sub }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty py-4">No delivery orders yet.</div>
+    {% endif %}
+  </div>
+
+  <div class="vp-card">
+    <div class="vp-card-head">
+      <div>
+        <h2>Order value by item</h2>
+        <p>{{ vx.top_item_note }}</p>
+      </div>
+    </div>
+    <ul class="vp-item-bars">
+      {% for it in vx.item_bars %}
+      <li>
+        <div class="vp-ib-top">
+          <span>{{ it.name }}</span>
+          <strong>{{ it.val_short }}</strong>
+        </div>
+        <div class="vp-ib-track"><i style="width:{{ [it.pct, 4]|max }}%"></i></div>
+      </li>
+      {% else %}
+      <li class="muted small">No orders yet.</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <div class="vp-card" id="portal-docs">
+    <div class="vp-card-head">
+      <div>
+        <h2>Your documents</h2>
+        <p>{{ vx.docs_sub }}</p>
+      </div>
+    </div>
+    <ul class="vp-doc-list">
+      {% for d in vx.doc_rows %}
+      <li>
+        <span class="vp-doc-ico {{ d.tone }}" aria-hidden="true">{{ ic.i('shield-check' if not d.is_expired else 'file-warning') }}</span>
+        <div class="vp-doc-txt">
+          <strong>{{ d.doc_type }}</strong>
+          <small>{{ 'Expired' if d.is_expired else 'Expires' }} {{ d.expiry_date|d if d.expiry_date else '–' }}</small>
+        </div>
+        <span class="vp-doc-days {{ d.tone }}">{{ d.badge }}</span>
+      </li>
+      {% else %}
+      <li class="muted small border-0 p-0">None recorded.</li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+
+<!-- Row 3: Requests for quotation + Orders -->
+<section class="vp-bot-grid" aria-label="Quotation requests and orders">
+  <!-- Left: RFQs -->
+  <div class="vp-card vp-tbl-card" id="portal-rfqs">
+    <div class="vp-card-head">
+      <h2>Requests for quotation</h2>
+      <div class="vp-tabs" role="group" aria-label="Filter RFQs" data-vp-filter-group="vp-rfq-rows">
+        <button type="button" data-filter="all" aria-pressed="true">All {{ rfqs|length }}</button>
+        <button type="button" data-filter="open" aria-pressed="false">Open {{ vx.rfq_open_count }}</button>
+        <button type="button" data-filter="closed" aria-pressed="false">Closed {{ vx.rfq_closed_count }}</button>
+      </div>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover vp-tbl">
+        <thead>
+          <tr><th>Item</th><th class="n">Quantity</th><th>Closes</th><th class="n">Your quote</th><th>Status</th><th class="n"><span class="visually-hidden">Action</span></th></tr>
+        </thead>
+        <tbody id="vp-rfq-rows">
+          {% for r in rfqs %}
+          <tr data-state="{{ 'open' if r.is_open else 'closed' }}">
+            <td><strong>{{ r.item }}</strong><small>{{ r.code }}</small></td>
+            <td class="n text-nowrap">{{ r.quantity|num(0) }} {{ r.unit }}</td>
+            <td class="text-nowrap">{{ r.close_date|d }}{% if r.closes_today %}<span class="vp-today">Today</span>{% endif %}</td>
+            <td class="n text-nowrap">{% if r.qid %}{{ r.unit_price|money }}{% else %}<span class="muted">–</span>{% endif %}</td>
+            <td>
+              {% if not r.qid %}
+                <span class="vp-st bad">Not sent</span>
+              {% elif r.qstatus == 'Selected' %}
+                <span class="vp-st solid">Selected</span>
+              {% elif r.qstatus == 'Submitted' %}
+                <span class="vp-st warn">Submitted</span>
+              {% else %}
+                <span class="vp-st muted">{{ r.qstatus }}</span>
+              {% endif %}
+            </td>
+            <td class="n">
+              {% if r.is_open %}
+              <a class="vp-btn-sm{{ '' if r.qid else ' solid' }}" href="/portal/rfqs/{{ r.id }}">{{ 'Change quote' if r.qid else 'Send quote' }}</a>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" class="empty">No requests yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Right: Orders -->
+  <div class="vp-card vp-tbl-card" id="portal-orders">
+    <div class="vp-card-head">
+      <h2>Orders</h2>
+      <div class="vp-tabs" role="group" aria-label="Filter Orders" data-vp-filter-group="vp-po-rows">
+        <button type="button" data-filter="all" aria-pressed="true">All {{ orders|length }}</button>
+        <button type="button" data-filter="open" aria-pressed="false">To deliver {{ vx.to_deliver_count }}</button>
+        <button type="button" data-filter="done" aria-pressed="false">Completed {{ vx.completed_count }}</button>
+      </div>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover vp-tbl">
+        <thead>
+          <tr><th>Item</th><th class="n">Quantity</th><th class="n">Value</th><th>Deliver by</th><th>Status</th><th class="n"><span class="visually-hidden">Action</span></th></tr>
+        </thead>
+        <tbody id="vp-po-rows">
+          {% for p in orders %}
+          <tr data-state="{{ 'done' if p.status == 'Completed' else 'open' }}">
+            <td><strong>{{ p.item }}</strong><small>{{ p.code }}</small></td>
+            <td class="n text-nowrap">{{ p.quantity|num(0) }} {{ p.unit }}</td>
+            <td class="n text-nowrap">{{ p.order_value|money }}</td>
+            <td class="text-nowrap">{{ p.promised_date|d }}</td>
+            <td>
+              {% if p.vendor_ack_at and p.status != 'Completed' %}
+                <span class="vp-st solid">Confirmed</span>
+              {% elif p.status == 'Completed' %}
+                <span class="vp-st good">Completed</span>
+              {% else %}
+                <span class="vp-st warn">{{ p.status }}</span>
+              {% endif %}
+            </td>
+            <td class="n">
+              {% if not p.vendor_ack_at and p.status != 'Completed' %}
+              <form method="post" action="/portal/orders/{{ p.id }}/ack" class="d-inline">
+                {{ m.csrf() }}
+                <button type="submit" class="vp-btn-sm solid">Confirm</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" class="empty">No orders yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<div class="vp-foot-note">Live vendor portal data · {{ c.vendor.name }}</div>
+{% endblock %}

@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% block title %}Problem{% endblock %}{% block frame %}<main class="wrap mx-auto text-center" style="padding-top:18vh"><h1>{{ 'No access' if code == 403 else 'Not found' if code == 404 else 'This did not work' }}</h1><p class="muted mt-2">{{ msg }}</p><a class="btn btn-primary" href="/">Go to the start page</a></main>{% endblock %}

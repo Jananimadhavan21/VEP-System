@@ -1,0 +1,221 @@
+{% extends 'base.html' %}{% block title %}Inspector Dashboard{% endblock %}
+{% block css %}<link href="/static/css/inspector.css?v=1" rel="stylesheet">{% endblock %}
+{% block js %}<script src="/static/js/inspector.js?v=4"></script>{% endblock %}
+
+{% block body %}
+<!-- Row 1: Dark Emerald Hero Analytics Card -->
+<section class="insp-hero" aria-label="Quality inspection summary">
+  <div class="insp-hero-top">
+    <div>
+      <h1>Inspector Dashboard</h1>
+      <p>{{ ix.day }}</p>
+    </div>
+    <a class="insp-hero-btn" href="/orders?status=To+inspect">{{ ic.i('clipboard-list') }}Deliveries to inspect</a>
+  </div>
+
+  <div class="insp-hero-body">
+    <div class="insp-ring-wrap" id="insp-pass-ring" data-pct="{{ '' if ix.pass_pct is none else ix.pass_pct }}"></div>
+
+    <div class="insp-rej-wrap">
+      <div class="insp-rej-head">
+        <h2>Rejected quantity by month</h2>
+        <div class="insp-rej-legend">
+          <span><i class="ok"></i>Within limit</span>
+          <span><i class="over"></i>Over {{ ix.limit_pct|num(0) }}% limit</span>
+        </div>
+      </div>
+      <div class="insp-rej-chart" id="insp-rej-chart" data-limit="{{ ix.limit_pct }}" data-monthly='{{ ix.monthly|tojson }}'></div>
+    </div>
+  </div>
+
+  <div class="insp-kpis">
+    <a class="insp-kpi" href="/orders?status=To+inspect">
+      <span class="insp-kpi-l">Waiting for inspection</span>
+      <strong class="amber">{{ k.waiting }}</strong>
+      <small>{% if k.oldest %}Oldest received {{ k.oldest|d }}{% else %}Nothing waiting{% endif %}</small>
+    </a>
+    <div class="insp-kpi">
+      <span class="insp-kpi-l">Inspected</span>
+      <strong>{{ k.done }}</strong>
+      <small>Deliveries, last 30 days</small>
+    </div>
+    <div class="insp-kpi">
+      <span class="insp-kpi-l">Failed</span>
+      <strong class="{{ 'coral' if k.failed }}">{{ k.failed }}</strong>
+      <small>Above {{ ix.limit_pct|num(0) }}% rejected, last 30 days</small>
+    </div>
+    <div class="insp-kpi">
+      <span class="insp-kpi-l">Rejected</span>
+      <strong>{% if k.reject is none %}–{% else %}{{ k.reject|num(0) }}%{% endif %}</strong>
+      <small>Of the inspected quantity</small>
+    </div>
+    <a class="insp-kpi" href="/orders?status=Ordered">
+      <span class="insp-kpi-l">Due in 7 days</span>
+      <strong>{{ k.week }}</strong>
+      <small>Deliveries expected</small>
+    </a>
+  </div>
+</section>
+
+<!-- Row 2: Deliveries waiting timeline + Defects by type concentric arcs -->
+<div class="insp-row r2">
+  <section class="insp-card">
+    <div class="insp-card-head">
+      <div>
+        <h2>Deliveries waiting for inspection</h2>
+        <p>{% if k.oldest %}Oldest received {{ k.oldest|d }}{% else %}Every delivery has been inspected.{% endif %}</p>
+      </div>
+      <div class="insp-dot-legend">
+        <span><i class="red"></i>Over 30 days</span>
+        <span><i class="amber"></i>10 to 30 days</span>
+        <span><i class="green"></i>Under 10 days</span>
+      </div>
+    </div>
+
+    {% if ix.queue_rows %}
+    <div class="insp-tl-scroll">
+      <div class="insp-tl-grid">
+        <div class="insp-tl-row hdr">
+          <div>Item</div>
+          <div class="text-end">Received</div>
+          <div class="insp-tl-axis" style="--cols:{{ ix.queue_days|length }}">
+            {% for d in ix.queue_days %}
+            <span class="{{ 'today' if d.is_today }}">{{ d.label }}</span>
+            {% endfor %}
+          </div>
+          <div></div>
+        </div>
+
+        {% for r in ix.queue_rows %}
+        <div class="insp-tl-row">
+          <div class="insp-tl-item">
+            <a href="/orders/{{ r.id }}">{{ r.item }}</a>
+            <small>{{ r.code }} &nbsp;{{ r.vendor }}</small>
+          </div>
+          <div class="insp-tl-qty">{{ r.received|num(0) }} {{ r.unit }}</div>
+          <div class="insp-tl-track" style="--cols:{{ ix.queue_days|length }}">
+            {% if not r.inside_label %}
+            <span class="insp-tl-out" style="right:calc({{ (100 - r.left_pct)|round(2) }}% + 8px)">{{ r.wait_text }}</span>
+            {% endif %}
+            <a class="insp-tl-bar {{ r.tone }}" href="/orders/{{ r.id }}" style="left:{{ r.left_pct }}%;width:{{ r.width_pct }}%" title="{{ r.code }}: waiting {{ r.wait_text }}">
+              {% if r.inside_label %}{{ r.wait_text }}{% endif %}
+            </a>
+          </div>
+          <div class="text-end">
+            <a class="insp-btn{{ ' solid' if loop.first else '' }}" href="/orders/{{ r.id }}">Inspect</a>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% else %}
+    <div class="empty py-4">Every delivery has been inspected.</div>
+    {% endif %}
+  </section>
+
+  <section class="insp-card">
+    <div class="insp-card-head">
+      <div>
+        <h2>Defects by type</h2>
+        <p>{{ ix.defects_total }} found in the last 90 days</p>
+      </div>
+    </div>
+    <div class="insp-arcs-wrap" id="insp-defects-arcs" data-rows='{{ ix.defects_rows|tojson }}'></div>
+    <ul class="insp-def-list">
+      {% for d in ix.defects_rows %}
+      <li>
+        <i style="background:{{ d.color }}"></i>
+        <span>{{ d.name }}</span>
+        <strong>{{ d.n }}</strong>
+        <em>{{ d.pct }}%</em>
+      </li>
+      {% else %}
+      <li class="muted">No defects recorded.</li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+
+<!-- Row 3: Rejection rate scatter + Recent inspections -->
+<div class="insp-row r3">
+  <section class="insp-card">
+    <div class="insp-card-head">
+      <div>
+        <h2>Rejection rate by order size</h2>
+        <p>Last {{ ix.scatter|length }} inspections. High outliers sit above the {{ ix.limit_pct|num(0) }}% limit.</p>
+      </div>
+    </div>
+    <div class="insp-scatter-chart" id="insp-scatter-chart" data-limit="{{ ix.limit_pct }}" data-rows='{{ ix.scatter|tojson }}'></div>
+  </section>
+
+  <section class="insp-card">
+    <div class="insp-card-head">
+      <h2>Recent inspections</h2>
+      <span class="sub">{{ ix.recent_passed }} passed, {{ ix.recent_failed }} failed</span>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover insp-tbl">
+        <thead>
+          <tr><th>Item</th><th>Date</th><th class="n">Rejected</th><th class="n">Rate</th><th class="n">Result</th></tr>
+        </thead>
+        <tbody>
+          {% for n in ix.recent_rows %}
+          <tr>
+            <td>
+              <a href="/orders/{{ n.po_id }}">{{ n.item }}</a>
+              <small>{{ n.code }} &nbsp;{{ n.vendor }}</small>
+            </td>
+            <td class="text-nowrap">{{ n.date_short }}</td>
+            <td class="n">{{ n.rej|num(0) }} of {{ n.qty|num(0) }}</td>
+            <td class="n"><strong>{{ '%.1f%%'|format(n.rate) }}</strong></td>
+            <td class="n">
+              {% if n.result == 'Pass' %}
+              <span class="insp-pill pass">{{ ic.i('shield-check') }}Pass</span>
+              {% else %}
+              <span class="insp-pill fail">{{ ic.i('triangle-alert') }}Fail</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="empty">No inspections yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<!-- Row 4: Next expected deliveries grouped by date -->
+<section class="insp-card">
+  <div class="insp-card-head">
+    <h2>Next expected deliveries</h2>
+    <span class="sub">{{ coming|length }} of {{ k.week }} due in 7 days</span>
+  </div>
+
+  {% if ix.coming_groups %}
+  <div class="insp-coming-groups" style="--total-items:{{ coming|length }}">
+    {% for g in ix.coming_groups %}
+    <div class="insp-cgroup" style="--span:{{ g.span }}">
+      <div class="insp-cgroup-head">
+        <strong>{{ g.day_num }}<span>{{ g.mon }}</span></strong>
+        <em>{{ g.rel }}</em>
+      </div>
+      <div class="insp-cgroup-cards" style="--span:{{ g.span }}">
+        {% for p in g.orders %}
+        <a class="insp-del-card" href="/orders/{{ p.id }}">
+          <strong>{{ p.item }}</strong>
+          <span>{{ p.vendor }}</span>
+          <small>{{ p.code }}</small>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty py-3">No deliveries expected.</div>
+  {% endif %}
+</section>
+
+<div class="insp-foot-note">Live quality inspection data · {{ s.company_name }}</div>
+{% endblock %}

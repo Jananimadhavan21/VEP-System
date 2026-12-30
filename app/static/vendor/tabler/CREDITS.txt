@@ -1,0 +1,8 @@
+Used only by the sign-in page (app/templates/login.html).
+
+Template and CSS: Tabler 1.8.7, page "sign-in-cover.html" - https://tabler.io - MIT License, see LICENSE.txt
+Icons:            Tabler Icons 3.63 - https://tabler.io/icons - MIT License
+Photo:            app/static/img/login-warehouse.jpg - U.S. Department of Agriculture, via rawpixel - CC0 1.0 (public domain)
+                  https://www.rawpixel.com/image/3306152/free-photo-image-warehouse-logistics-delivery
+
+Dashboard banner: app/static/img/dashboard-banner.jpg is a crop of the photo above, used by app/templates/dashboard_admin.html (CC0 1.0).
